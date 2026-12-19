@@ -40,7 +40,7 @@ The bot's default name is **GeekBot**, and you can rename it any time in the das
 > Screenshots below show the website and dashboard with sample stats.
 > Your live site shows your bot's real numbers, updated automatically.
 
-### Public website — hero, live stats, Add to Server
+### Public website — live stats, Add to Server
 ![GeekBot website home](docs/previews/website-home.png)
 
 ### Feature showcase
