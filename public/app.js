@@ -310,6 +310,7 @@ async function renderGuildPicker() {
     return;
   }
   app.innerHTML = `
+    ${me.isBotOwner ? ticketsCard() : ''}
     <h1>Choose a server</h1>
     <p style="color:var(--muted)">Servers where you are an admin or can manage the server.</p>
     <div class="guild-grid">
@@ -323,6 +324,7 @@ async function renderGuildPicker() {
             : `<a class="btn secondary" href="${inviteUrl}" target="_blank" rel="noopener">Invite bot</a>`}
         </div>`).join('')}
     </div>`;
+  if (me.isBotOwner) loadTicketCounts();
 }
 
 window.openGuild = async function (guildId) {
@@ -343,7 +345,7 @@ function renderGuildPage() {
     <h1>${esc(guildData.guild.name)}</h1>
     <p style="color:var(--muted)">${guildData.guild.memberCount} members. Changes save when you click a Save button and apply immediately.</p>`;
 
-  if (me.isBotOwner) html += identityCard();
+  if (me.isBotOwner) html += identityCard() + ticketsCard();
 
   for (const section of SECTIONS) {
     const values = s[section.id] || {};
@@ -365,7 +367,40 @@ function renderGuildPage() {
     if (section.id === 'leveling') html += leaderboardCard();
   }
   app.innerHTML = html;
-  if (me.isBotOwner) loadIdentity();
+  if (me.isBotOwner) { loadIdentity(); loadTicketCounts(); }
+}
+
+
+// ---------- Support tickets section ----------
+function ticketsCard() {
+  return `
+  <div class="card" id="tickets-card">
+    <div class="card-head">
+      <h2>🎫 Support tickets</h2>
+      <span id="tickets-open-count" class="status">Loading…</span>
+    </div>
+    <p class="desc">Tickets submitted through the support form on the website.
+    Open the inbox to read, close, reopen, or delete them.</p>
+    <a class="btn" href="/admin/tickets">Open ticket inbox</a>
+  </div>`;
+}
+
+async function loadTicketCounts() {
+  try {
+    const data = await api('/api/support/tickets?status=open');
+    const n = data.openCount ?? (data.tickets || []).length;
+    const label = n === 0 ? '✅ No open tickets' : `🔴 ${n} open ticket${n === 1 ? '' : 's'}`;
+    const el = document.getElementById('tickets-open-count');
+    if (el) el.textContent = label;
+    const badge = document.getElementById('tickets-badge');
+    if (badge) {
+      badge.textContent = n > 0 ? String(n) : '';
+      badge.classList.toggle('hidden', n === 0);
+    }
+  } catch {
+    const el = document.getElementById('tickets-open-count');
+    if (el) el.textContent = '';
+  }
 }
 
 function identityCard() {
