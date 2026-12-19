@@ -99,49 +99,6 @@ function sanitizeSettings(input) {
   return out;
 }
 
-// Role-based support-ticket access. The bot owner always has access; in
-// addition, the owner can grant access to members of one chosen server who
-// hold any of a chosen set of roles (configured in the dashboard, stored via
-// store.getTicketAccess()). Checks go through the bot client and are cached
-// briefly so dashboard page loads don't hammer Discord. Any failure — bot
-// offline, server not found, user not a member — denies access.
-// Factored with injectable dependencies so it can be unit-tested with mocks.
-function createTicketRoleChecker({ getConfig, getGuild, isOnline, cacheTtlMs = 60 * 1000, now = Date.now }) {
-  const cache = new Map(); // userId -> { allowed, expires, configKey }
-  return {
-    async hasTicketRole(userId) {
-      if (!userId) return false;
-      const access = getConfig() || { guildId: '', roleIds: [] };
-      if (!access.guildId || !access.roleIds || !access.roleIds.length) return false;
-      const configKey = `${access.guildId}:${access.roleIds.join(',')}`;
-      const hit = cache.get(userId);
-      if (hit && hit.configKey === configKey && hit.expires > now()) return hit.allowed;
-
-      let allowed = false;
-      try {
-        if (isOnline()) {
-          const guild = getGuild(access.guildId);
-          if (guild) {
-            const member = guild.members.cache.get(userId)
-              || await guild.members.fetch(userId).catch(() => null);
-            if (member) {
-              allowed = access.roleIds.some((roleId) => member.roles.cache.has(roleId));
-            }
-          }
-        }
-      } catch {
-        allowed = false;
-      }
-      cache.set(userId, { allowed, expires: now() + cacheTtlMs, configKey });
-      if (cache.size > 1000) cache.clear(); // crude memory guard
-      return allowed;
-    },
-    clearCache() {
-      cache.clear();
-    },
-  };
-}
-
 function createDashboard() {
   const app = express();
   app.disable('x-powered-by');
@@ -202,19 +159,14 @@ function createDashboard() {
     return (req.session.guilds || []).some((g) => userCanManage(g) && client.guilds.cache.has(g.id));
   }
 
-  // Support-ticket access: bot owner, plus members holding a granted role
-  // (see createTicketRoleChecker). Works whether or not BOT_OWNER_ID is set;
-  // when it is unset the isBotOwner fallback above still applies as before.
-  const ticketRoles = createTicketRoleChecker({
-    getConfig: () => store.getTicketAccess(),
-    getGuild: (guildId) => client.guilds.cache.get(guildId),
-    isOnline: isBotOnline,
-  });
-
-  async function canViewTickets(req) {
-    if (!req.session.user) return false;
-    if (isBotOwner(req)) return true;
-    return ticketRoles.hasTicketRole(req.session.user.id);
+  // Support tickets are strictly bot-owner-only: the Discord account whose
+  // ID is BOT_OWNER_ID in .env, nobody else — no role grants, no admin
+  // fallback. If BOT_OWNER_ID is unset, ticket access is locked for
+  // everyone until it is set (see requireSupportAdmin's error message).
+  function canViewTickets(req) {
+    return Boolean(
+      config.ownerId && req.session.user && req.session.user.id === config.ownerId,
+    );
   }
 
   // ---------------- Auth routes ----------------
@@ -376,72 +328,23 @@ function createDashboard() {
     return res.json({ ok: true, ticketId });
   });
 
-  // Ticket admin: the bot owner (BOT_OWNER_ID), plus anyone holding a role
-  // the owner granted in the dashboard (Support Tickets card → "Who can
-  // access tickets"). If BOT_OWNER_ID is unset, isBotOwner falls back to
-  // "admin of a server the bot is in" — set BOT_OWNER_ID, see SETUP.md.
-  async function requireSupportAdmin(req, res, next) {
-    if (!(await canViewTickets(req))) {
+  // Ticket admin: ONLY the bot owner (BOT_OWNER_ID). If BOT_OWNER_ID is
+  // unset, nobody can view tickets — set it in .env and restart (SETUP.md).
+  function requireSupportAdmin(req, res, next) {
+    if (!config.ownerId) {
       return res.status(403).json({
-        error: 'You do not have access to support tickets. The bot owner can grant '
-          + 'access to specific roles in the dashboard (Support Tickets card).',
+        error: 'Support tickets are locked: BOT_OWNER_ID is not set in .env. '
+          + "Set BOT_OWNER_ID to the bot owner's Discord user ID and restart "
+          + 'GeekBot — only that account can view support tickets.',
+      });
+    }
+    if (!canViewTickets(req)) {
+      return res.status(403).json({
+        error: 'Only the bot owner can view support tickets.',
       });
     }
     return next();
   }
-
-  // Ticket-access config — bot owner only (granting access is owner business,
-  // even for people who already have ticket access via a role).
-  function requireBotOwner(req, res, next) {
-    if (!isBotOwner(req)) {
-      return res.status(403).json({ error: 'Only the bot owner can change who has access to support tickets.' });
-    }
-    return next();
-  }
-
-  function ticketAccessPayload() {
-    const access = store.getTicketAccess();
-    const guild = access.guildId ? client.guilds.cache.get(access.guildId) : null;
-    return {
-      ...access,
-      guildName: guild ? guild.name : null,
-      roles: guild
-        ? access.roleIds.map((id) => {
-          const role = guild.roles.cache.get(id);
-          return { id, name: role ? role.name : null };
-        })
-        : access.roleIds.map((id) => ({ id, name: null })),
-      ownerConfigured: Boolean(config.ownerId),
-    };
-  }
-
-  app.get('/api/support/access', requireLogin, requireBotOwner, (req, res) => {
-    res.json(ticketAccessPayload());
-  });
-
-  app.put('/api/support/access', requireLogin, requireBotOwner, (req, res) => {
-    const body = req.body || {};
-    const guildId = body.guildId == null ? '' : String(body.guildId);
-    if (guildId && !/^\d{5,25}$/.test(guildId)) {
-      return res.status(400).json({ error: 'Invalid server ID.' });
-    }
-    if (body.roleIds != null && !Array.isArray(body.roleIds)) {
-      return res.status(400).json({ error: 'roleIds must be a list of role IDs.' });
-    }
-    const rawRoleIds = Array.isArray(body.roleIds) ? body.roleIds : [];
-    if (rawRoleIds.length > store.MAX_TICKET_ACCESS_ROLES) {
-      return res.status(400).json({ error: `Pick at most ${store.MAX_TICKET_ACCESS_ROLES} roles.` });
-    }
-    if (rawRoleIds.some((id) => !/^\d{5,25}$/.test(String(id || '')))) {
-      return res.status(400).json({ error: 'Invalid role ID in list.' });
-    }
-    if (rawRoleIds.length && !guildId) {
-      return res.status(400).json({ error: 'Pick a server before choosing roles.' });
-    }
-    store.saveTicketAccess({ guildId, roleIds: rawRoleIds.map(String) });
-    ticketRoles.clearCache(); // grants/revokes apply immediately
-    return res.json({ ok: true, ...ticketAccessPayload() });
-  });
 
   app.get('/api/support/tickets', requireLogin, requireSupportAdmin, (req, res) => {
     const status = ['open', 'closed'].includes(req.query.status) ? req.query.status : null;
@@ -478,7 +381,7 @@ function createDashboard() {
       user: req.session.user,
       csrfToken: req.session.csrfToken,
       isBotOwner: isBotOwner(req),
-      canViewTickets: await canViewTickets(req),
+      canViewTickets: canViewTickets(req),
       botOnline: isBotOnline(),
     });
   });
@@ -650,7 +553,7 @@ function createDashboard() {
   // ---------------- Pages ----------------
   // /            -> public website (showcase, stats, setup, support form)
   // /dashboard   -> admin dashboard (login with Discord)
-  // /admin/tickets -> support ticket inbox (bot owner + granted roles)
+  // /admin/tickets -> support ticket inbox (bot owner only)
   const publicDir = path.join(__dirname, '..', 'public');
   app.get('/', (req, res) => res.sendFile(path.join(publicDir, 'site.html')));
   app.get('/dashboard', (req, res) => res.sendFile(path.join(publicDir, 'dashboard.html')));
@@ -677,4 +580,4 @@ function startDashboard() {
   });
 }
 
-module.exports = { startDashboard, createDashboard, sanitizeSettings, inviteUrl, INVITE_PERMISSIONS, createTicketRoleChecker };
+module.exports = { startDashboard, createDashboard, sanitizeSettings, inviteUrl, INVITE_PERMISSIONS };

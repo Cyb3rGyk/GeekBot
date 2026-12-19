@@ -1,6 +1,6 @@
 'use strict';
 
-// Support ticket inbox (bot owner + roles the owner granted). Uses the same Discord login as the dashboard.
+// Support ticket inbox (bot owner only). Uses the same Discord login as the dashboard.
 
 const app = document.getElementById('app');
 let csrfToken = null;
@@ -47,8 +47,7 @@ async function load() {
       app.innerHTML = `<div class="hero">
         <h1>🎫 Support tickets</h1>
         <p>Log in with Discord to view support tickets. Only the bot owner
-        (the <code>BOT_OWNER_ID</code> in <code>.env</code>) and members holding a
-        role the owner granted in the dashboard can see them.</p>
+        (the <code>BOT_OWNER_ID</code> in <code>.env</code>) can see them.</p>
         <a class="btn" href="/auth/login">Log in with Discord</a>
       </div>`;
       return;
@@ -78,7 +77,7 @@ async function renderTickets() {
     <h1>🎫 Support tickets</h1>
     <p style="color:var(--muted)">${data.openCount} open ticket(s).
     ${data.ownerConfigured ? '' : '<strong style="color:#f0b232">⚠️ BOT_OWNER_ID is not set in .env — ' +
-      'any server admin the bot serves (plus any roles granted ticket access) can see these tickets. Set BOT_OWNER_ID to your Discord user ID and restart.</strong>'}</p>
+      'set it to your Discord user ID and restart to lock tickets to you.</strong>'}</p>
     <div class="filters">
       ${filterBtn('open', 'Open')}
       ${filterBtn('closed', 'Closed')}

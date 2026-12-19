@@ -96,7 +96,7 @@ Open `.env` in Notepad / TextEdit / VS Code. Every variable explained:
 | `SESSION_SECRET` | ✅ Yes | A long random string you make up (40+ characters, mash the keyboard). Signs dashboard login cookies — never share it. |
 | `PORT` | Default fine | Port the website/dashboard listen on. Default `3000`. |
 | `BASE_URL` | Default fine locally | Public web address, **no trailing slash**. On your PC: `http://localhost:3000`. In production: `https://bot.yourdomain.com` (Part 3). Must match the OAuth2 redirect you added in Part 1 (`BASE_URL` + `/auth/callback`). |
-| `BOT_OWNER_ID` | ⭐ Strongly recommended | **Your** Discord user ID. Only you can then rename the bot; support tickets are you plus any roles you grant in the dashboard. Get it: Discord → Settings → Advanced → turn on **Developer Mode**, then right-click your name anywhere → **Copy User ID**. |
+| `BOT_OWNER_ID` | ⭐ Strongly recommended | **Your** Discord user ID. Only you can then rename the bot; support tickets are visible to you only (locked for everyone until this is set). Get it: Discord → Settings → Advanced → turn on **Developer Mode**, then right-click your name anywhere → **Copy User ID**. |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | Optional | Only for Twitch live alerts. Free at <https://dev.twitch.tv/console> (register an application; OAuth Redirect URL can be `http://localhost`). YouTube and TikTok alerts need no keys. |
 | `SUPPORT_WEBHOOK_URL` | Optional | A Discord webhook URL that gets pinged when someone submits a support ticket on the website. Create one: your server → Server Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. |
 | `TRUST_PROXY` | Production only | Set to `1` **only** when running behind Caddy/nginx (Part 3), so the support form's spam limit sees visitors' real IPs. Leave blank locally. |
@@ -171,11 +171,9 @@ You should see:
 6. **Support ticket:** on the website, scroll to **Support**, submit a test
    ticket. You should get a confirmation with a ticket number. Then open
    <http://localhost:3000/admin/tickets> (logged in as the bot owner) and
-   confirm it arrived; mark it closed. Want your mods to help with tickets?
-   In the dashboard's **Support Tickets** card, under **Who can access
-   tickets**, pick your server, tick the roles that may use the inbox, and
-   save — those members just log in with Discord. You always keep access,
-   and unticking everything returns to owner-only.
+   confirm it arrived; mark it closed. Only you (the `BOT_OWNER_ID`
+   account) can see tickets — the dashboard's **Support Tickets** card shows
+   the open count and links to the inbox.
 7. **Commands:** in your server, type `/` and try `/ping`, `/rank`, `/poll`.
 
 If all seven work, you're fully working locally. 🎉
@@ -380,8 +378,8 @@ moving servers). To move to a new machine: install GeekBot there, copy your
 ### Security checklist before sharing your link
 
 - [ ] `BOT_OWNER_ID` is set to **your** Discord user ID (protects bot
-      renaming + the ticket inbox; grant ticket access to trusted roles only,
-      in the dashboard's Support Tickets card).
+      renaming; the ticket inbox is visible to that account only, and is
+      locked for everyone until this is set).
 - [ ] `SESSION_SECRET` is long and random, not the example value.
 - [ ] `.env` is never shared, posted, or committed to GitHub.
 - [ ] The site is on **HTTPS** (`BASE_URL` starts with `https://`).
@@ -442,12 +440,10 @@ moving servers). To move to a new machine: install GeekBot there, copy your
 - Only `BOT_OWNER_ID` can rename — log in with that Discord account.
 
 **Support tickets: can't see the inbox**
-- `/admin/tickets` is for the bot owner plus roles the owner granted.
-  Log in with the Discord account whose ID is in `BOT_OWNER_ID`, or with an
-  account holding a granted role in the chosen server (the bot must be online
-  to check roles). Grant/revoke roles in the dashboard's **Support Tickets**
-  card → **Who can access tickets**. If `BOT_OWNER_ID` is blank, any admin of
-  a server the bot is in can see tickets — set it (Part 2.3) and restart.
+- `/admin/tickets` is for the bot owner **only**. Log in with the Discord
+  account whose ID is in `BOT_OWNER_ID`. If `BOT_OWNER_ID` is blank, ticket
+  access is locked for everyone — set it to your Discord user ID (Part 2.3)
+  and restart GeekBot.
 - Not getting webhook pings? Check `SUPPORT_WEBHOOK_URL` is the full
   webhook URL and the webhook still exists in your server's Integrations.
 
@@ -492,7 +488,7 @@ moving servers). To move to a new machine: install GeekBot there, copy your
 |---|---|
 | Public website | `BASE_URL/` |
 | Admin dashboard | `BASE_URL/dashboard` |
-| Support ticket inbox (owner + granted roles) | `BASE_URL/admin/tickets` |
+| Support ticket inbox (bot owner only) | `BASE_URL/admin/tickets` |
 | Setup steps for server owners | `BASE_URL/#setup` |
 | Support form | `BASE_URL/#support` |
 | Live stats JSON | `BASE_URL/api/stats` |
