@@ -9,7 +9,7 @@ dashboard**. Features included: leveling/XP, welcome & goodbye messages,
 automod, moderation, in-server support tickets (private ticket channels with
 staff roles, claim/close, and transcripts), reaction roles, custom commands,
 giveaways, polls, starboard, birthdays, server logging, music, TikTok Live /
-Twitch / YouTube notifications, live website stats, and website support
+Twitch / YouTube / Kick notifications, live website stats, and website support
 tickets — **you own it and
 everything is free**. One program (`npm start`) runs the bot, the website,
 and the dashboard together.
@@ -37,8 +37,8 @@ and the dashboard together.
 **Features:** leveling/XP with role rewards • welcome & goodbye messages • AutoMod
 (bad words, invite links, spam, caps, mass mentions) • moderation commands with mod-log •
 in-server support tickets (panel button, private channels, staff roles, claim/close,
-transcripts) • reaction roles • custom commands • Twitch / YouTube / TikTok Live
-notifications • giveaways • polls • starboard • birthdays • server logging •
+transcripts) • reaction roles • custom commands • Twitch / YouTube / TikTok Live /
+Kick notifications • giveaways • polls • starboard • birthdays • server logging •
 reminders • experimental music.
 
 Your server's mods and admins log in to the dashboard with their own Discord accounts
@@ -195,7 +195,7 @@ rate-limit error, wait an hour and try again.
 | Tickets (in-server) | Panel button + `/ticket open/claim/close/panel`; private channels for opener + staff roles, per-member open limit, transcripts to a log channel and/or DM | Tickets (in-server) |
 | Reaction roles | Post panels; react for a role, un-react to remove it | Reaction roles |
 | Custom commands | `!trigger` → your response, with placeholders | Custom commands |
-| Notifications | Twitch live, YouTube uploads, TikTok Live announcements | Stream & upload notifications |
+| Notifications | Twitch live, YouTube uploads, TikTok Live and Kick stream announcements | Stream & upload notifications |
 | Giveaways | `/giveaway start/end/reroll`, 🎉 reaction entry, auto winner picking | Giveaways |
 | Polls | `/poll` with button voting and live results | Polls |
 | Starboard | Showcase messages that earn enough ⭐ reactions | Starboard |
@@ -292,6 +292,15 @@ tickets if a category fills up.
   be blocked if TikTok changes things. If that happens it fails quietly (a warning
   in the terminal) and everything else keeps working. Detection can lag a few
   minutes after a stream starts.
+- **Kick** — add usernames (as in `kick.com/username`) in the dashboard. When that
+  channel goes live, the bot posts one announcement with a link to
+  `https://kick.com/username`, and won't repeat it until they go offline and
+  live again.
+  ⚠️ **Unofficial / best-effort:** Kick's official API needs app approval/keys, so
+  GeekBot polls the public channel endpoint Kick's website uses, every ~3 minutes.
+  It may break or be blocked if Kick changes things. If that happens it fails
+  quietly (a warning in the terminal) and everything else keeps working.
+  Detection can lag a few minutes after a stream starts.
 
 ### Music (experimental)
 
@@ -382,7 +391,7 @@ geekbot/
     commands.js     <- slash commands
     tickets.js      <- in-server ticket channels (panel, claim/close, transcripts)
     events.js       <- leveling, AutoMod, welcome, logging, starboard, reaction roles
-    tasks.js        <- giveaways, reminders, birthdays, Twitch/YouTube/TikTok checks
+    tasks.js        <- giveaways, reminders, birthdays, Twitch/YouTube/TikTok/Kick checks
     music.js        <- optional/experimental music
     dashboard.js    <- Express server: website, dashboard, OAuth login, APIs, tickets
   public/           <- website + dashboard + ticket inbox pages (HTML/CSS/JS, no build step)

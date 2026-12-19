@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GeekBot — Free Discord Bot with Leveling, AutoMod &amp; Stream Alerts</title>
-<meta name="description" content="GeekBot is a free Discord bot with leveling, welcome messages, AutoMod, moderation, reaction roles, custom commands, giveaways, and TikTok Live / Twitch / YouTube notifications — managed from an easy web dashboard.">
+<meta name="description" content="GeekBot is a free Discord bot with leveling, welcome messages, AutoMod, moderation, reaction roles, custom commands, giveaways, and TikTok Live / Twitch / YouTube / Kick notifications — managed from an easy web dashboard.">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
   <h1>Meet <span data-bot-name>GeekBot</span></h1>
   <p class="tagline">The all-in-one Discord bot for your community — leveling, welcome messages,
   AutoMod, moderation, reaction roles, giveaways, and live-stream alerts for
-  TikTok, Twitch, and YouTube. Everything is free, and you control it all from a
+  TikTok, Twitch, YouTube, and Kick. Everything is free, and you control it all from a
   simple web dashboard.</p>
   <div class="hero-buttons">
     <a href="#" class="btn big" data-invite>➕ Add to Server</a>
@@ -86,7 +86,7 @@
       <p>Create your own <code>!trigger</code> → response commands in the dashboard,
       with placeholders like <code>{user}</code> and <code>{server}</code>.</p></div>
     <div class="feature"><div class="feature-icon">🎬</div><h3>Stream &amp; Upload Alerts</h3>
-      <p>Announce TikTok Lives, Twitch streams, and new YouTube videos automatically,
+      <p>Announce TikTok Lives, Twitch streams, new YouTube videos, and Kick streams automatically,
       in the channel and wording you choose.</p></div>
     <div class="feature"><div class="feature-icon">🎉</div><h3>Giveaways &amp; Polls</h3>
       <p>Timed giveaways with automatic winner picking, and button polls with live results.</p></div>
@@ -187,6 +187,10 @@
     <p>Add TikTok usernames in the dashboard. When that account goes live, the bot posts
     one announcement with a link to the stream. TikTok has no official API for this, so
     alerts are best-effort and can lag a few minutes.</p></details>
+  <details><summary>How do Kick stream alerts work?</summary>
+    <p>Add Kick usernames in the dashboard. When that channel goes live, the bot posts
+    one announcement with a link to the stream. Kick's official API needs app
+    approval, so alerts are best-effort and can lag a few minutes.</p></details>
 </section>
 
 <section id="support" class="section">
@@ -234,7 +238,7 @@
   <p><span data-bot-name>GeekBot</span> — a free, self-hosted Discord bot.
   <a href="#features">Features</a> · <a href="#setup">Setup</a> ·
   <a href="/dashboard">Dashboard</a> · <a href="#support">Support</a></p>
-  <p class="footer-small">Not affiliated with Discord Inc., TikTok, Twitch, or YouTube.</p>
+  <p class="footer-small">Not affiliated with Discord Inc., TikTok, Twitch, YouTube, or Kick.</p>
 </footer>
 
 <script src="/site.js"></script>

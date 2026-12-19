@@ -124,7 +124,7 @@ const SECTIONS = [
   },
   {
     id: 'notifications', icon: '🔔', title: 'Stream & upload notifications',
-    desc: 'Announce Twitch streams, YouTube uploads and TikTok Lives. YouTube needs no keys. Twitch needs free API keys in .env (see README). TikTok is unofficial/best-effort and may occasionally break if TikTok changes things.',
+    desc: 'Announce Twitch streams, YouTube uploads, TikTok Lives and Kick streams. YouTube needs no keys. Twitch needs free API keys in .env (see README). TikTok and Kick are unofficial/best-effort and may occasionally break if they change things.',
     fields: [
       { key: 'announceChannelId', label: 'Announcement channel', type: 'channel', allowBlank: true },
       { key: 'twitchChannels', label: 'Twitch channels to watch (one username per line)', type: 'list' },
@@ -133,6 +133,8 @@ const SECTIONS = [
       { key: 'youtubeMessage', label: 'YouTube upload message', type: 'textarea', hint: 'Placeholders: {channel} {title} {url}' },
       { key: 'tiktokUsernames', label: 'TikTok usernames to watch (one per line, without @)', type: 'list' },
       { key: 'tiktokMessage', label: 'TikTok live message', type: 'textarea', hint: 'Placeholders: {username} {title} {url}' },
+      { key: 'kickUsernames', label: 'Kick usernames to watch (one per line, as in kick.com/username)', type: 'list' },
+      { key: 'kickMessage', label: 'Kick live message', type: 'textarea', hint: 'Placeholders: {username} {title} {url}' },
     ],
   },
   {

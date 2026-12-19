@@ -102,7 +102,7 @@ Open `.env` in Notepad / TextEdit / VS Code. Every variable explained:
 | `PORT` | Default fine | Port the website/dashboard listen on. Default `3000`. |
 | `BASE_URL` | Default fine locally | Public web address, **no trailing slash**. On your PC: `http://localhost:3000`. In production: `https://bot.yourdomain.com` (Part 3). Must match the OAuth2 redirect you added in Part 1 (`BASE_URL` + `/auth/callback`). |
 | `BOT_OWNER_ID` | ⭐ Strongly recommended | **Your** Discord user ID. Only you can then rename the bot; support tickets are visible to you only (locked for everyone until this is set). Get it: Discord → Settings → Advanced → turn on **Developer Mode**, then right-click your name anywhere → **Copy User ID**. |
-| `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | Optional | Only for Twitch live alerts. Free at <https://dev.twitch.tv/console> (register an application; OAuth Redirect URL can be `http://localhost`). YouTube and TikTok alerts need no keys. |
+| `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | Optional | Only for Twitch live alerts. Free at <https://dev.twitch.tv/console> (register an application; OAuth Redirect URL can be `http://localhost`). YouTube, TikTok and Kick alerts need no keys. |
 | `SUPPORT_WEBHOOK_URL` | Optional | A Discord webhook URL that gets pinged when someone submits a support ticket on the website. Create one: your server → Server Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. |
 | `TRUST_PROXY` | Production only | Set to `1` **only** when running behind Caddy/nginx (Part 3), so the support form's spam limit sees visitors' real IPs. Leave blank locally. |
 
@@ -187,8 +187,12 @@ You should see:
    Channels**, already in the invite permissions.)
 8. **Commands:** in your server, type `/` and try `/ping`, `/rank`, `/poll`,
    `/ticket open`.
+9. **Stream alerts (optional):** dashboard → your server → **🔔 Stream &
+   upload notifications** → turn on, pick the announcement channel, and add
+   the Twitch / YouTube / TikTok / Kick names you want to watch. TikTok and
+   Kick alerts are best-effort and can lag a few minutes.
 
-If all eight work, you're fully working locally. 🎉
+If all nine work, you're fully working locally. 🎉
 
 ---
 
@@ -523,6 +527,13 @@ moving servers). To move to a new machine: install GeekBot there, copy your
   and that notifications are enabled with a channel picked in the dashboard.
   If TikTok changes things, alerts may stop until GeekBot is updated —
   everything else keeps working.
+
+**Kick alerts don't fire**
+- Kick's official API needs app approval/keys; GeekBot checks a public
+  endpoint every ~3 minutes, so alerts can lag. Double-check the username
+  (exactly as in `kick.com/username`) and that notifications are enabled
+  with a channel picked in the dashboard. If Kick changes things, alerts
+  may stop until GeekBot is updated — everything else keeps working.
 
 **Twitch alerts don't fire**
 - Twitch needs `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` in `.env`

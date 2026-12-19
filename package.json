@@ -5,7 +5,7 @@
     "express": "^4.21.2",
     "express-session": "^1.18.1"
   },
-  "description": "GeekBot \u2014 a free, self-hosted Discord bot with a public website and admin dashboard: leveling/XP, welcome & goodbye messages, automod, moderation, in-server support tickets, reaction roles, custom commands, giveaways, polls, starboard, birthdays, server logging, music, TikTok Live / Twitch / YouTube notifications, live website stats, and website support tickets.",
+  "description": "GeekBot \u2014 a free, self-hosted Discord bot with a public website and admin dashboard: leveling/XP, welcome & goodbye messages, automod, moderation, in-server support tickets, reaction roles, custom commands, giveaways, polls, starboard, birthdays, server logging, music, TikTok Live / Twitch / YouTube / Kick notifications, live website stats, and website support tickets.",
   "engines": {
     "node": ">=22"
   },

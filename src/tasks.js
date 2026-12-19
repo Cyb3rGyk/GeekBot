@@ -192,6 +192,72 @@ async function checkTikTok(client, guild, settings) {
   }
 }
 
+// ---------------- Kick (UNOFFICIAL / best-effort) ----------------
+// Kick's official API needs app approval/keys, so this polls the public
+// channel endpoint Kick's own website uses. It may break or be blocked at
+// any time — failures are logged and ignored, never crash the bot.
+function parseKickLiveStatus(data) {
+  if (!data || typeof data !== 'object') return { live: false, title: '' };
+  const stream = data.livestream;
+  if (!stream || typeof stream !== 'object') return { live: false, title: '' };
+  // Shapes seen in the wild: livestream is null when offline; when live it
+  // carries session_title and usually is_live: true.
+  const live = stream.is_live === true || (stream.id != null && stream.is_live !== false);
+  return { live, title: String(stream.session_title || stream.title || '') };
+}
+
+async function fetchKickLiveStatus(username) {
+  const slug = String(username).trim().toLowerCase();
+  const res = await fetchWithTimeout(`https://kick.com/api/v2/channels/${encodeURIComponent(slug)}`, {
+    headers: {
+      'User-Agent': USER_AGENT,
+      Accept: 'application/json',
+      Referer: `https://kick.com/${slug}`,
+    },
+  });
+  if (!res.ok) throw new Error(`Kick endpoint returned ${res.status}`);
+  const data = await res.json().catch(() => null);
+  return parseKickLiveStatus(data);
+}
+
+async function checkKick(client, guild, settings) {
+  const cfg = settings.notifications;
+  const usernames = (cfg.kickUsernames || [])
+    .map((n) => String(n).trim().replace(/^@/, ''))
+    .filter(Boolean);
+  for (const username of usernames) {
+    try {
+      const { live, title } = await fetchKickLiveStatus(username);
+      const key = `kick:${guild.id}:${username.toLowerCase()}`;
+      const wasLive = store.kvGet(key) === 'live';
+      if (live && !wasLive) {
+        store.kvSet(key, 'live');
+        const announce = guild.channels.cache.get(cfg.announceChannelId);
+        if (announce && announce.isTextBased()) {
+          const liveUrl = `https://kick.com/${username}`;
+          const text = fillTemplate(cfg.kickMessage, {
+            username,
+            title: title || '',
+            url: liveUrl,
+          });
+          await announce.send({
+            content: text,
+            embeds: [embed(`🟢 ${username} is LIVE on Kick`, title || 'Tap the link to watch!')
+              .setURL(liveUrl)
+              .setColor(0x53fc18)],
+          }).catch(() => {});
+        }
+      } else if (!live && wasLive) {
+        store.kvSet(key, 'offline'); // reset so the next stream announces again
+      }
+    } catch (err) {
+      // Best-effort feature: log quietly and move on. State is left as-is,
+      // so a temporary error never causes a duplicate announcement.
+      console.warn(`[GeekBot] Kick check failed for ${username} (unofficial API, may be blocked):`, err.message);
+    }
+  }
+}
+
 // ---------------- Scheduled jobs ----------------
 function startTasks(client) {
   // Giveaways + reminders: every 30 seconds
@@ -215,7 +281,7 @@ function startTasks(client) {
     }
   }, 30000);
 
-  // Notifications (YouTube / Twitch / TikTok): every 3 minutes
+  // Notifications (YouTube / Twitch / TikTok / Kick): every 3 minutes
   async function checkNotifications() {
     if (!client.isReady()) return;
     for (const guild of client.guilds.cache.values()) {
@@ -225,6 +291,7 @@ function startTasks(client) {
         await checkYouTube(client, guild, settings);
         await checkTwitch(client, guild, settings);
         await checkTikTok(client, guild, settings);
+        await checkKick(client, guild, settings);
       } catch (err) {
         console.warn('[GeekBot] notification check error:', err.message);
       }
@@ -265,4 +332,4 @@ function startTasks(client) {
   setInterval(checkBirthdays, 60 * 60 * 1000);
 }
 
-module.exports = { startTasks, fetchTikTokLiveStatus, parseYouTubeRss };
+module.exports = { startTasks, fetchTikTokLiveStatus, fetchKickLiveStatus, parseKickLiveStatus, parseYouTubeRss };

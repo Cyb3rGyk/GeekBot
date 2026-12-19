@@ -76,6 +76,8 @@ const DEFAULT_SETTINGS = {
     youtubeMessage: '📺 **{channel}** just uploaded a new video: **{title}**\n{url}',
     tiktokUsernames: [], // ['username'] without the @
     tiktokMessage: '🎵 **@{username}** is LIVE on TikTok! {title}\n{url}',
+    kickUsernames: [], // ['username'] — the name in kick.com/username
+    kickMessage: '🟢 **{username}** is LIVE on Kick! {title}\n{url}',
   },
   giveaways: { enabled: true },
   polls: { enabled: true },
