@@ -93,6 +93,24 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'tickets', icon: '🎫', title: 'Tickets (in-server)',
+    desc: 'Private ticket channels inside Discord, like MEE6: members click the panel button (or use /ticket open) and get a channel only they and your staff roles can see. This is separate from the website support form, which stays bot-owner-only.',
+    fields: [
+      { key: 'panelChannelId', label: 'Panel channel (where the Open-a-ticket message goes)', type: 'channel', allowBlank: true },
+      { key: 'panelTitle', label: 'Panel title', type: 'text' },
+      { key: 'panelDescription', label: 'Panel description', type: 'textarea' },
+      { key: 'panelButtonLabel', label: 'Panel button label', type: 'text' },
+      { key: 'categoryId', label: 'Ticket category (channels are created under it)', type: 'category', allowBlank: true, hint: 'Leave as none to create ticket channels at the top level. Discord allows 50 channels per category.' },
+      { key: 'staffRoleIds', label: 'Staff roles (can see, claim, and close tickets)', type: 'roles', hint: 'Server admins (Administrator / Manage Server) can always see tickets. The bot needs Manage Channels permission.' },
+      { key: 'welcomeMessage', label: 'Welcome message inside the ticket', type: 'textarea', hint: 'Placeholders: {user} {username} {server} {ticket}' },
+      { key: 'channelNameFormat', label: 'Ticket channel name format', type: 'text', hint: 'Placeholders: {number} {username}. Example: ticket-{number} or help-{username}' },
+      { key: 'maxOpenPerUser', label: 'Max open tickets per member', type: 'number' },
+      { key: 'logChannelId', label: 'Transcript / log channel (optional)', type: 'channel', allowBlank: true, hint: 'On close, a summary + .txt transcript is posted here. Make it staff-only.' },
+      { key: 'dmOnClose', label: 'DM the member a transcript when their ticket closes', type: 'toggle' },
+      { key: 'claimEnabled', label: 'Allow staff to claim tickets', type: 'toggle' },
+    ],
+  },
+  {
     id: 'reactionRoles', icon: '🎭', title: 'Reaction roles',
     desc: 'Panels are created in the Reaction Role Panels section below. Members react to get a role.',
     fields: [],
@@ -172,6 +190,14 @@ function channelOptions(selected, allowBlank) {
   return html;
 }
 
+function categoryOptions(selected, allowBlank) {
+  let html = allowBlank ? `<option value="" ${!selected ? 'selected' : ''}>— none (top level) —</option>` : '';
+  for (const c of guildData.categories || []) {
+    html += `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>📁 ${esc(c.name)}</option>`;
+  }
+  return html;
+}
+
 function roleOptions(selected, allowBlank) {
   let html = allowBlank ? `<option value="" ${!selected ? 'selected' : ''}>— none —</option>` : '';
   for (const r of guildData.roles) {
@@ -199,6 +225,9 @@ function renderField(sectionId, field, value) {
       break;
     case 'role':
       control = `<select ${attrs}>${roleOptions(value, field.allowBlank)}</select>`;
+      break;
+    case 'category':
+      control = `<select ${attrs}>${categoryOptions(value, field.allowBlank)}</select>`;
       break;
     case 'select':
       control = `<select ${attrs}>${field.options.map(([v, label]) =>
@@ -365,6 +394,7 @@ function renderGuildPage() {
       ${section.fields.map((f) => renderField(section.id, f, values[f.key])).join('')}
       <button class="btn" onclick="saveSettings()">Save ${esc(section.title)}</button>
     </div>`;
+    if (section.id === 'tickets') html += serverTicketsCard();
     if (section.id === 'customCommands') html += customCommandsCard();
     if (section.id === 'reactionRoles') html += panelsCard();
     if (section.id === 'leveling') html += leaderboardCard();
@@ -374,6 +404,34 @@ function renderGuildPage() {
   if (me.canViewTickets) loadTicketCounts();
 }
 
+
+// ---------- In-server tickets card ----------
+function serverTicketsCard() {
+  const n = guildData.openServerTickets || 0;
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>🎫 Ticket panel</h2>
+      <span class="status">${n === 0 ? '✅ No open server tickets' : `🔴 ${n} open server ticket${n === 1 ? '' : 's'}`}</span>
+    </div>
+    <p class="desc">Save the Tickets settings above first, then post (or refresh) the
+    panel message members click to open a ticket. Members can also use
+    <code>/ticket open</code>. Staff use the Claim / Close buttons inside each
+    ticket channel, or <code>/ticket claim</code> and <code>/ticket close</code>.</p>
+    <button class="btn" onclick="postTicketPanel()">Post / refresh ticket panel</button>
+  </div>`;
+}
+
+window.postTicketPanel = async function () {
+  try {
+    await saveSettings();
+    const data = await api(`/api/guilds/${guildData.guild.id}/tickets/panel`, { method: 'POST', body: '{}' });
+    guildData.settings = data.settings;
+    guildData.openServerTickets = data.openServerTickets;
+    renderGuildPage();
+    toast('✅ Ticket panel posted. Members can click it to open a ticket.');
+  } catch (err) { toast(err.message, true); }
+};
 
 // ---------- Support tickets section ----------
 function ticketsCard() {

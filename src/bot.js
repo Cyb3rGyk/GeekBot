@@ -6,6 +6,7 @@ const { config } = require('./config');
 const store = require('./db');
 const { registerEvents } = require('./events');
 const { buildCommands, handleCommand, handlePollButton } = require('./commands');
+const { handleTicketButton, BUTTON_PREFIX } = require('./tickets');
 const { startTasks } = require('./tasks');
 
 const client = new Client({
@@ -77,6 +78,14 @@ client.on('interactionCreate', async (interaction) => {
   try {
     if (interaction.isButton() && interaction.customId.startsWith('poll:')) {
       await handlePollButton(interaction);
+      return;
+    }
+    if (interaction.isButton() && interaction.customId.startsWith(BUTTON_PREFIX)) {
+      if (!interaction.guild) {
+        await interaction.reply({ content: 'Tickets only work inside a server.', ephemeral: true });
+        return;
+      }
+      await handleTicketButton(interaction);
       return;
     }
     if (!interaction.isChatInputCommand()) return;

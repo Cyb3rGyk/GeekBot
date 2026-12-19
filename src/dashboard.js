@@ -8,6 +8,7 @@ const { config } = require('./config');
 const store = require('./db');
 const { DEFAULT_SETTINGS } = require('./defaults');
 const { client, isBotOnline, applyPresence } = require('./bot');
+const { postTicketPanel } = require('./tickets');
 
 const ADMIN = 0x8n;
 const MANAGE_GUILD = 0x20n;
@@ -28,7 +29,7 @@ const INVITE_PERMISSIONS = [
   PermissionFlagsBits.MentionEveryone, // stream/level announcements can ping roles
   PermissionFlagsBits.ManageMessages, // automod + /clear
   PermissionFlagsBits.ManageRoles, // reaction roles, role rewards, auto-role
-  PermissionFlagsBits.ManageChannels, // /slowmode
+  PermissionFlagsBits.ManageChannels, // /slowmode + creating/deleting ticket channels
   PermissionFlagsBits.KickMembers,
   PermissionFlagsBits.BanMembers,
   PermissionFlagsBits.ModerateMembers, // timeouts
@@ -96,6 +97,18 @@ function sanitizeSettings(input) {
   out.leveling.xpMax = Math.max(out.leveling.xpMin, Math.min(1000, out.leveling.xpMax));
   out.starboard.threshold = Math.max(1, Math.min(100, out.starboard.threshold));
   out.starboard.emoji = (out.starboard.emoji || '⭐').slice(0, 10);
+  // In-server tickets
+  out.tickets.maxOpenPerUser = Math.max(1, Math.min(10, Math.round(out.tickets.maxOpenPerUser) || 1));
+  out.tickets.staffRoleIds = out.tickets.staffRoleIds
+    .filter((id) => /^\d{5,25}$/.test(id)).slice(0, 25);
+  for (const key of ['panelChannelId', 'panelMessageId', 'categoryId', 'logChannelId']) {
+    if (!/^\d{5,25}$/.test(out.tickets[key])) out.tickets[key] = '';
+  }
+  out.tickets.panelTitle = (out.tickets.panelTitle || '🎫 Need help?').slice(0, 256);
+  out.tickets.panelDescription = (out.tickets.panelDescription || '').slice(0, 2000);
+  out.tickets.panelButtonLabel = (out.tickets.panelButtonLabel || 'Open a ticket').slice(0, 80);
+  out.tickets.welcomeMessage = (out.tickets.welcomeMessage || '').slice(0, 2000);
+  out.tickets.channelNameFormat = (out.tickets.channelNameFormat || 'ticket-{number}').slice(0, 100);
   return out;
 }
 
@@ -405,6 +418,10 @@ function createDashboard() {
       .filter((c) => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
       .map((c) => ({ id: c.id, name: c.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    const categories = guild.channels.cache
+      .filter((c) => c.type === ChannelType.GuildCategory)
+      .map((c) => ({ id: c.id, name: c.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
     const roles = guild.roles.cache
       .filter((r) => r.id !== guild.id && !r.managed)
       .map((r) => ({ id: r.id, name: r.name }))
@@ -413,7 +430,9 @@ function createDashboard() {
       guild: { id: guild.id, name: guild.name, memberCount: guild.memberCount },
       settings: store.getSettings(guild.id),
       channels,
+      categories,
       roles,
+      openServerTickets: store.countOpenGuildTickets(guild.id),
       customCommands: store.listCustomCommands(guild.id),
       panels: store.listPanels(guild.id),
       leaderboard: store.leaderboard(guild.id, 10),
@@ -486,6 +505,23 @@ function createDashboard() {
       }
     }
     res.json({ ok: true, panels: store.listPanels(req.guild.id) });
+  });
+
+  // In-server tickets: post/refresh the panel message
+  app.post('/api/guilds/:guildId/tickets/panel', requireLogin, requireGuildAccess, async (req, res) => {
+    try {
+      if (!isBotOnline()) return res.status(503).json({ error: 'Bot is offline — check the token in .env and restart.' });
+      const { channel, message, openCount } = await postTicketPanel(req.guild);
+      return res.json({
+        ok: true,
+        channelId: channel.id,
+        messageId: message.id,
+        openServerTickets: openCount,
+        settings: store.getSettings(req.guild.id),
+      });
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
   });
 
   // Leveling admin

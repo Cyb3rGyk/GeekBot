@@ -1,8 +1,11 @@
 # 🚀 GeekBot — Full Setup & Go-Live Guide
 
 This guide takes you from zero to a **fully working, public GeekBot**:
-the Discord bot, the public website (showcase + live stats + "Add to Server"
-+ support tickets), and the admin dashboard — all running from one program
+the Discord bot (leveling, automod, moderation, in-server support tickets,
+reaction roles, custom commands, notifications, giveaways, polls, starboard,
+birthdays, logging, music), the public website (showcase + live stats +
+"Add to Server" + support form), and the admin dashboard — all running from
+one program
 with one command: `npm start`.
 
 A polished PDF version of these instructions is in `INSTRUCTIONS.pdf` (same folder).
@@ -17,7 +20,9 @@ Follow the parts in order:
 
 > **How it fits together:** one Node.js program serves everything on one port.
 > `/` is the public website, `/dashboard` is the admin dashboard,
-> `/admin/tickets` is your support-ticket inbox. You only ever run one thing.
+> `/admin/tickets` is your website support-ticket inbox (bot owner only).
+> In-server tickets are separate: private Discord channels your staff roles
+> handle. You only ever run one thing.
 
 ---
 
@@ -174,9 +179,55 @@ You should see:
    confirm it arrived; mark it closed. Only you (the `BOT_OWNER_ID`
    account) can see tickets — the dashboard's **Support Tickets** card shows
    the open count and links to the inbox.
-7. **Commands:** in your server, type `/` and try `/ping`, `/rank`, `/poll`.
+7. **In-server tickets:** dashboard → your server → **🎫 Tickets
+   (in-server)** → turn on, pick a panel channel + your staff roles, **Save**,
+   then **Post / refresh ticket panel**. Click the panel button as a test —
+   a private `ticket-1` channel should appear that only you and staff roles
+   can see. Try **Claim**, then **Close ticket**. (The bot needs **Manage
+   Channels**, already in the invite permissions.)
+8. **Commands:** in your server, type `/` and try `/ping`, `/rank`, `/poll`,
+   `/ticket open`.
 
-If all seven work, you're fully working locally. 🎉
+If all eight work, you're fully working locally. 🎉
+
+---
+
+### 2.6 Set up in-server tickets (like MEE6)
+
+Two kinds of tickets — don't mix them up:
+
+- **Website support tickets** (the form on your public website) → read
+  **only by you**, the bot owner, at `/admin/tickets`.
+- **In-server tickets** (this section) → private Discord channels in each
+  server, read by that server's **staff roles** you choose.
+
+To set up in-server tickets for a server:
+
+1. Dashboard → pick the server → **🎫 Tickets (in-server)** → switch it **on**.
+2. **Panel channel:** where the "Open a ticket" message will live
+   (e.g. `#support`). Edit the panel title/description/button label if you like.
+3. **Staff roles:** tick every role that should see and handle tickets
+   (e.g. Mod, Admin, Support Team). Server admins can always see tickets.
+4. Optional but recommended:
+   - **Ticket category:** a Discord category to create ticket channels under
+     (keeps the channel list tidy; Discord caps a category at 50 channels).
+   - **Transcript / log channel:** a staff-only channel where a summary +
+     `.txt` transcript is posted every time a ticket closes.
+   - **Channel name format:** `ticket-{number}` or `help-{username}`.
+   - **Max open tickets per member:** stops one person opening 20 tickets.
+   - **DM on close:** sends the member their transcript by DM.
+5. Click **Save Tickets (in-server)**, then **Post / refresh ticket panel**
+   (or run `/ticket panel` in Discord).
+6. Members click the panel button or use `/ticket open`. A private channel
+   appears that only they, your staff roles, admins, and the bot can see.
+7. Staff click **Claim** to take ownership, chat with the member, then
+   **Close ticket** (or `/ticket close`). The transcript is saved, the member
+   is DM'd (if enabled), and the channel is deleted a few seconds later.
+
+The bot needs the **Manage Channels** permission to create/delete ticket
+channels — it's already in the invite link's permission set. If someone
+unticked it on the invite screen, re-invite the bot or grant it in
+Server Settings → Roles.
 
 ---
 
@@ -447,6 +498,20 @@ moving servers). To move to a new machine: install GeekBot there, copy your
 - Not getting webhook pings? Check `SUPPORT_WEBHOOK_URL` is the full
   webhook URL and the webhook still exists in your server's Integrations.
 
+**In-server ticket panel / channels don't work**
+- Tickets are off by default: dashboard → **🎫 Tickets (in-server)** → on,
+  pick a panel channel + staff roles, **Save**, then **Post / refresh ticket
+  panel**.
+- Bot needs **Manage Channels** (in the invite permissions) and View/Send
+  Messages in the panel channel.
+- "Category is full": Discord allows 50 channels per category — close old
+  tickets.
+- Member can't open another: they've hit **Max open tickets per member** —
+  they must close/use their existing ticket first.
+- Staff can't see ticket channels: check their role is ticked under
+  **Staff roles** and saved. (Role changes apply to new tickets; existing
+  channels keep the permissions they were created with.)
+
 **Support form says "too many tickets"**
 - Spam protection: max 3 tickets per connection per hour. Wait an hour.
   Behind a proxy without `TRUST_PROXY=1`, all visitors look like one
@@ -488,7 +553,8 @@ moving servers). To move to a new machine: install GeekBot there, copy your
 |---|---|
 | Public website | `BASE_URL/` |
 | Admin dashboard | `BASE_URL/dashboard` |
-| Support ticket inbox (bot owner only) | `BASE_URL/admin/tickets` |
+| Website support ticket inbox (bot owner only) | `BASE_URL/admin/tickets` |
+| In-server tickets | Dashboard → server → 🎫 Tickets (in-server); `/ticket open` in Discord |
 | Setup steps for server owners | `BASE_URL/#setup` |
 | Support form | `BASE_URL/#support` |
 | Live stats JSON | `BASE_URL/api/stats` |

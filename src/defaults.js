@@ -46,6 +46,22 @@ const DEFAULT_SETTINGS = {
     enabled: true,
     modLogChannelId: '',
   },
+  tickets: {
+    enabled: false,
+    panelChannelId: '',
+    panelMessageId: '',
+    panelTitle: '🎫 Need help?',
+    panelDescription: 'Click the button below to open a private ticket. A member of our staff team will help you there.',
+    panelButtonLabel: 'Open a ticket',
+    categoryId: '', // blank = create ticket channels at the top level
+    staffRoleIds: [],
+    welcomeMessage: 'Welcome {user}! This is ticket **#{ticket}**. Please describe what you need help with and a staff member will be with you shortly.',
+    channelNameFormat: 'ticket-{number}',
+    maxOpenPerUser: 1,
+    logChannelId: '',
+    dmOnClose: true,
+    claimEnabled: true,
+  },
   reactionRoles: { enabled: true },
   customCommands: {
     enabled: true,

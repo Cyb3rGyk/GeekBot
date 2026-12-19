@@ -6,9 +6,11 @@
 
 A free, self-hosted Discord bot with a **public website** and a **web admin
 dashboard**. Features included: leveling/XP, welcome & goodbye messages,
-automod, moderation, reaction roles, custom commands, giveaways, polls,
-starboard, birthdays, server logging, music, TikTok Live / Twitch / YouTube
-notifications, live website stats, and support tickets — **you own it and
+automod, moderation, in-server support tickets (private ticket channels with
+staff roles, claim/close, and transcripts), reaction roles, custom commands,
+giveaways, polls, starboard, birthdays, server logging, music, TikTok Live /
+Twitch / YouTube notifications, live website stats, and website support
+tickets — **you own it and
 everything is free**. One program (`npm start`) runs the bot, the website,
 and the dashboard together.
 
@@ -21,6 +23,11 @@ and the dashboard together.
   from the website. **Bot owner only** (the `BOT_OWNER_ID` account); the
   dashboard's Support Tickets card shows the open-ticket count. If
   `BOT_OWNER_ID` isn't set, ticket access is locked for everyone until it is.
+- 🎟️ **In-server tickets** — MEE6-style private ticket channels inside Discord:
+  members click a panel button or use `/ticket open`; only the opener and your
+  chosen staff roles can see the channel. Staff claim/close with buttons, and a
+  transcript can be logged and DM'd on close. (Separate from the website
+  support form above.)
 
 > 📖 **New here? Read `INSTRUCTIONS.pdf`** (in this folder) — the complete,
 > plain-English, step-by-step guide from creating the Discord app to going
@@ -29,8 +36,10 @@ and the dashboard together.
 
 **Features:** leveling/XP with role rewards • welcome & goodbye messages • AutoMod
 (bad words, invite links, spam, caps, mass mentions) • moderation commands with mod-log •
-reaction roles • custom commands • Twitch / YouTube / TikTok Live notifications •
-giveaways • polls • starboard • birthdays • server logging • reminders • experimental music.
+in-server support tickets (panel button, private channels, staff roles, claim/close,
+transcripts) • reaction roles • custom commands • Twitch / YouTube / TikTok Live
+notifications • giveaways • polls • starboard • birthdays • server logging •
+reminders • experimental music.
 
 Your server's mods and admins log in to the dashboard with their own Discord accounts
 (they need **Administrator** or **Manage Server** permission) and can turn features
@@ -183,6 +192,7 @@ rate-limit error, wait an hour and try again.
 | Welcome / Goodbye | Join/leave messages with `{user} {server} {membercount}` placeholders, optional welcome DM, auto-role on join | Welcome / Goodbye |
 | AutoMod | Blocked words, invite-link blocking, link blocking, spam, excessive caps, mass mentions; delete / warn / timeout | AutoMod |
 | Moderation | `/kick /ban /unban /timeout /warn /warnings /clearwarnings /clear /slowmode` + mod-log channel | Moderation |
+| Tickets (in-server) | Panel button + `/ticket open/claim/close/panel`; private channels for opener + staff roles, per-member open limit, transcripts to a log channel and/or DM | Tickets (in-server) |
 | Reaction roles | Post panels; react for a role, un-react to remove it | Reaction roles |
 | Custom commands | `!trigger` → your response, with placeholders | Custom commands |
 | Notifications | Twitch live, YouTube uploads, TikTok Live announcements | Stream & upload notifications |
@@ -213,6 +223,9 @@ rate-limit error, wait an hour and try again.
 | `/ping` | Check the bot is alive | Everyone |
 | `/userinfo` / `/serverinfo` / `/avatar` | Info lookups | Everyone |
 | `/play` / `/skip` / `/stop` / `/queue` | Music (experimental, off by default) | Everyone |
+| `/ticket open` | Open a private ticket channel | Everyone |
+| `/ticket claim` / `/ticket close` | Claim / close the ticket you're in | Staff (close: opener or staff) |
+| `/ticket panel` | Post/refresh the ticket panel | Manage Server |
 
 Custom commands you create in the dashboard also work with a `!trigger` prefix.
 
@@ -233,6 +246,32 @@ explained in that file and in [SETUP.md](SETUP.md).
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | optional | Enables Twitch notifications |
 | `SUPPORT_WEBHOOK_URL` | optional | Discord webhook ping on new support tickets |
 | `TRUST_PROXY` | optional | Set when behind Caddy/nginx for correct IPs |
+
+### In-server tickets setup
+
+1. Dashboard → your server → **🎫 Tickets (in-server)** → turn it **on**.
+2. Pick a **panel channel** (where members click to open a ticket), write the
+   panel title/description/button label, and choose your **staff roles** —
+   only the ticket opener, those roles, server admins, and the bot can see
+   ticket channels.
+3. Optional: pick a **category** for ticket channels, a **transcript/log
+   channel** (make it staff-only), the channel-name format
+   (`ticket-{number}` or `help-{username}`), max open tickets per member, and
+   whether to DM the member a transcript on close.
+4. Click **Save Tickets (in-server)**, then **Post / refresh ticket panel**
+   (or run `/ticket panel` in Discord).
+5. Members click the panel button or use `/ticket open`. Staff use the
+   **Claim** / **Close ticket** buttons in the channel (or `/ticket claim`,
+   `/ticket close`). Closing saves a `.txt` transcript to the log channel
+   (if set), optionally DMs it to the opener, and deletes the channel.
+
+The bot needs **Manage Channels** permission for tickets (already included in
+the invite link). Discord allows 50 channels per category, so close old
+tickets if a category fills up.
+
+> Two kinds of tickets: **in-server tickets** (above) are per-server and read
+> by your staff roles. **Website support tickets** (the form on the public
+> website) are read **only by the bot owner** in `/admin/tickets`.
 
 ### Notifications setup
 
@@ -279,7 +318,7 @@ walkthrough (VPS vs home server, domain, Caddy HTTPS, pm2, backups), see
   [pm2](https://pm2.keymetrics.io/): `npm install -g pm2`, then
   `pm2 start src/index.js --name geekbot` and `pm2 save`.
 
-Your data (settings, XP, warnings…) lives in `data/geekbot.db` — back that file up
+Your data (settings, XP, warnings, ticket records…) lives in `data/geekbot.db` — back that file up
 if you move servers.
 
 ---
@@ -313,6 +352,13 @@ if you move servers.
 **Username change fails**
 - Discord rate-limits bot username changes to ~2 per hour. Wait and retry.
 
+**Ticket panel / channels don't work**
+- Tickets are off by default — enable **Tickets (in-server)** in the dashboard,
+  save, then click **Post / refresh ticket panel**.
+- The bot needs **Manage Channels** permission (included in the invite link;
+  re-invite if it was unticked) and View/Send in the panel channel.
+- Category full? Discord caps categories at 50 channels — close old tickets.
+
 **Welcome messages don't post**
 - Welcome is off by default — enable it and pick a channel in the dashboard.
 - Server Members intent must be on (Step 2.4).
@@ -334,6 +380,7 @@ geekbot/
     db.js           <- SQLite storage (built into Node, no compiling)
     bot.js          <- Discord client + slash command registration
     commands.js     <- slash commands
+    tickets.js      <- in-server ticket channels (panel, claim/close, transcripts)
     events.js       <- leveling, AutoMod, welcome, logging, starboard, reaction roles
     tasks.js        <- giveaways, reminders, birthdays, Twitch/YouTube/TikTok checks
     music.js        <- optional/experimental music

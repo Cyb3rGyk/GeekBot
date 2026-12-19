@@ -305,6 +305,16 @@ function registerEvents(client) {
     }
   }
 
+  // If a ticket channel is deleted by hand, close its DB record so the
+  // opener is not stuck at their open-ticket limit forever.
+  client.on('channelDelete', (channel) => {
+    try {
+      if (channel && channel.id) store.markGuildTicketChannelDeleted(channel.id);
+    } catch (err) {
+      console.error('[GeekBot] ticket channelDelete cleanup error:', err.message);
+    }
+  });
+
   client.on('messageReactionAdd', (reaction, user) => handleReaction(reaction, user, true));
   client.on('messageReactionRemove', (reaction, user) => handleReaction(reaction, user, false));
 }

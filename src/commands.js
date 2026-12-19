@@ -6,6 +6,7 @@ const {
 const store = require('./db');
 const { embed, levelFromXp, parseDuration, formatDuration, modLog } = require('./util');
 const music = require('./music');
+const tickets = require('./tickets');
 
 // ---------------- Slash command definitions ----------------
 function buildCommands() {
@@ -79,6 +80,13 @@ function buildCommands() {
     new SlashCommandBuilder().setName('skip').setDescription('Skip the current song'),
     new SlashCommandBuilder().setName('stop').setDescription('Stop music and leave voice'),
     new SlashCommandBuilder().setName('queue').setDescription('Show the music queue'),
+    new SlashCommandBuilder().setName('ticket').setDescription('Open or manage a private support ticket')
+      .addSubcommand((s) => s.setName('open').setDescription('Open a private ticket channel')
+        .addStringOption((o) => o.setName('subject').setDescription('What do you need help with?').setMaxLength(200)))
+      .addSubcommand((s) => s.setName('close').setDescription('Close this ticket channel')
+        .addStringOption((o) => o.setName('reason').setDescription('Reason for closing').setMaxLength(500)))
+      .addSubcommand((s) => s.setName('claim').setDescription('Claim this ticket (staff only)'))
+      .addSubcommand((s) => s.setName('panel').setDescription('Post or refresh the ticket panel (admins only)')),
   ].map((c) => c.toJSON());
 }
 
@@ -388,6 +396,63 @@ async function handleCommand(interaction) {
     case 'skip': return music.handleSkip(interaction);
     case 'stop': return music.handleStop(interaction);
     case 'queue': return music.handleQueue(interaction);
+    case 'ticket': {
+      const sub = interaction.options.getSubcommand();
+      try {
+        if (sub === 'open') {
+          await interaction.deferReply({ ephemeral: true });
+          const { ticket, channel } = await tickets.openTicket({
+            guild,
+            user,
+            member: interaction.member,
+            subject: interaction.options.getString('subject') || '',
+          });
+          return interaction.editReply(`🎫 Your ticket is ready: <#${channel.id}> (ticket #${ticket.number}).`);
+        }
+        if (sub === 'panel') {
+          if (!interaction.member.permissions.has(PermissionFlagsBits.ManageGuild) &&
+              !interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+            return interaction.reply({ content: 'Only server admins (Manage Server) can post the ticket panel.', ephemeral: true });
+          }
+          await interaction.deferReply({ ephemeral: true });
+          const { channel } = await tickets.postTicketPanel(guild);
+          return interaction.editReply(`🎫 Ticket panel posted/refreshed in <#${channel.id}>.`);
+        }
+        const ticket = store.getGuildTicketByChannel(interaction.channelId);
+        if (!ticket || ticket.status !== 'open') {
+          return interaction.reply({ content: 'Use this command inside an open ticket channel.', ephemeral: true });
+        }
+        if (sub === 'claim') {
+          const settings = tickets.ticketSettings(guild.id);
+          if (!settings.claimEnabled) {
+            return interaction.reply({ content: 'Claiming is turned off for this server.', ephemeral: true });
+          }
+          if (!tickets.isTicketStaff(interaction.member, settings)) {
+            return interaction.reply({ content: 'Only ticket staff can claim tickets.', ephemeral: true });
+          }
+          if (ticket.claimed_by) {
+            return interaction.reply({ content: `This ticket is already claimed by <@${ticket.claimed_by}>.`, ephemeral: true });
+          }
+          const claimed = store.claimGuildTicket(ticket.id, user.id);
+          if (!claimed) return interaction.reply({ content: 'Someone else just claimed this ticket.', ephemeral: true });
+          return interaction.reply(`🙋 <@${user.id}> claimed ticket #${claimed.number}.`);
+        }
+        // close
+        await interaction.deferReply({ ephemeral: true });
+        const closed = await tickets.closeTicket({
+          guild,
+          channel: interaction.channel,
+          closer: user,
+          closerMember: interaction.member,
+          reason: interaction.options.getString('reason') || '',
+        });
+        return interaction.editReply(`🔒 Ticket #${closed.number} closed. This channel will be deleted in a few seconds.`);
+      } catch (err) {
+        const message = err.message || 'Something went wrong with that ticket action.';
+        if (interaction.deferred || interaction.replied) return interaction.editReply(message).catch(() => {});
+        return interaction.reply({ content: message, ephemeral: true });
+      }
+    }
     default:
       return interaction.reply({ content: 'Unknown command.', ephemeral: true });
   }

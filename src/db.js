@@ -91,6 +91,23 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS guild_tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL UNIQUE,
+    opener_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    claimed_by TEXT,
+    welcome_message_id TEXT,
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER,
+    closed_by TEXT,
+    close_reason TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS idx_guild_tickets_open
+    ON guild_tickets (guild_id, status, opener_id);
   CREATE TABLE IF NOT EXISTS support_tickets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -311,6 +328,79 @@ function kvSet(key, value) {
     .run(key, String(value));
 }
 
+// ---------- In-server Discord tickets (private channels) ----------
+function nextGuildTicketNumber(guildId) {
+  const key = `tickets:counter:${guildId}`;
+  const next = (Number(kvGet(key, '0')) || 0) + 1;
+  kvSet(key, String(next));
+  return next;
+}
+
+function createGuildTicket({ guildId, channelId, openerId, number, subject = '' }) {
+  const info = db.prepare(
+    `INSERT INTO guild_tickets
+       (guild_id, channel_id, opener_id, number, subject, status, created_at)
+     VALUES (?, ?, ?, ?, ?, 'open', ?)`
+  ).run(guildId, channelId, openerId, number, subject, Date.now());
+  return getGuildTicketById(Number(info.lastInsertRowid));
+}
+
+function getGuildTicketById(id) {
+  return db.prepare('SELECT * FROM guild_tickets WHERE id = ?').get(id) || null;
+}
+
+function getGuildTicketByChannel(channelId) {
+  return db.prepare('SELECT * FROM guild_tickets WHERE channel_id = ?').get(channelId) || null;
+}
+
+function countOpenGuildTickets(guildId, openerId = null) {
+  if (openerId) {
+    return db.prepare(
+      "SELECT COUNT(*) AS c FROM guild_tickets WHERE guild_id = ? AND opener_id = ? AND status = 'open'"
+    ).get(guildId, openerId).c;
+  }
+  return db.prepare(
+    "SELECT COUNT(*) AS c FROM guild_tickets WHERE guild_id = ? AND status = 'open'"
+  ).get(guildId).c;
+}
+
+function listOpenGuildTickets(guildId, openerId = null) {
+  if (openerId) {
+    return db.prepare(
+      "SELECT * FROM guild_tickets WHERE guild_id = ? AND opener_id = ? AND status = 'open' ORDER BY number"
+    ).all(guildId, openerId);
+  }
+  return db.prepare(
+    "SELECT * FROM guild_tickets WHERE guild_id = ? AND status = 'open' ORDER BY number"
+  ).all(guildId);
+}
+
+function setGuildTicketWelcomeMessage(id, messageId) {
+  db.prepare('UPDATE guild_tickets SET welcome_message_id = ? WHERE id = ?').run(messageId, id);
+}
+
+function claimGuildTicket(id, userId) {
+  const info = db.prepare(
+    "UPDATE guild_tickets SET claimed_by = ? WHERE id = ? AND status = 'open' AND claimed_by IS NULL"
+  ).run(userId, id);
+  return info.changes > 0 ? getGuildTicketById(id) : null;
+}
+
+function closeGuildTicket(id, closedBy, reason = '') {
+  const info = db.prepare(
+    `UPDATE guild_tickets
+        SET status = 'closed', closed_at = ?, closed_by = ?, close_reason = ?
+      WHERE id = ? AND status = 'open'`
+  ).run(Date.now(), closedBy, reason, id);
+  return info.changes > 0 ? getGuildTicketById(id) : null;
+}
+
+function markGuildTicketChannelDeleted(channelId) {
+  const ticket = getGuildTicketByChannel(channelId);
+  if (!ticket || ticket.status !== 'open') return ticket;
+  return closeGuildTicket(ticket.id, null, 'Ticket channel was deleted manually.');
+}
+
 // ---------- Support tickets (from the public website) ----------
 function createTicket({ name, email, category, subject, message }) {
   const now = Date.now();
@@ -362,5 +452,9 @@ module.exports = {
   addReminder, dueReminders,
   getStarboardEntry, setStarboardEntry, deleteStarboardEntry,
   kvGet, kvSet, safeJson,
+  nextGuildTicketNumber, createGuildTicket, getGuildTicketById,
+  getGuildTicketByChannel, countOpenGuildTickets, listOpenGuildTickets,
+  setGuildTicketWelcomeMessage, claimGuildTicket, closeGuildTicket,
+  markGuildTicketChannelDeleted,
   createTicket, listTickets, getTicket, setTicketStatus, deleteTicket,
 };
