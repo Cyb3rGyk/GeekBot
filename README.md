@@ -17,8 +17,10 @@ and the dashboard together.
   **support ticket** form.
 - 🎛️ **Dashboard** (`/dashboard`) — mods/admins log in with Discord and toggle
   features per server.
-- 🎫 **Ticket inbox** (`/admin/tickets`) — bot owner only; read/close/delete
-  support tickets from the website.
+- 🎫 **Ticket inbox** (`/admin/tickets`) — read/close/delete support tickets
+  from the website. The bot owner always has access, and can grant access to
+  specific roles from the dashboard (Support Tickets card → **Who can access
+  tickets**: pick a server, tick the roles, save).
 
 > 📖 **New here? Read `INSTRUCTIONS.pdf`** (in this folder) — the complete,
 > plain-English, step-by-step guide from creating the Discord app to going
@@ -227,7 +229,7 @@ explained in that file and in [SETUP.md](SETUP.md).
 | `SESSION_SECRET` | ✅ | Long random string you make up |
 | `PORT` | default `3000` | Website/dashboard port |
 | `BASE_URL` | default `http://localhost:3000` | Public address; OAuth redirect must match |
-| `BOT_OWNER_ID` | strongly recommended | Your Discord user ID — locks bot identity + ticket inbox to you |
+| `BOT_OWNER_ID` | strongly recommended | Your Discord user ID — locks bot identity to you; ticket inbox is you plus any roles you grant in the dashboard |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | optional | Enables Twitch notifications |
 | `SUPPORT_WEBHOOK_URL` | optional | Discord webhook ping on new support tickets |
 | `TRUST_PROXY` | optional | Set when behind Caddy/nginx for correct IPs |
@@ -348,7 +350,9 @@ geekbot/
   Developer Portal immediately.
 - Dashboard login uses Discord OAuth; only people with Administrator or
   Manage Server permission in a server can change that server's settings, and only
-  `BOT_OWNER_ID` can change the bot's name/avatar or view support tickets.
+  `BOT_OWNER_ID` can change the bot's name/avatar. Support tickets are visible
+  to `BOT_OWNER_ID` plus members holding a role the owner granted in the
+  dashboard (Support Tickets card → **Who can access tickets**); nobody else.
   **Set `BOT_OWNER_ID`** before going public — without it, any admin of a
   server the bot is in can see the ticket inbox.
 - The public support form is rate-limited (3 tickets/hour per connection)

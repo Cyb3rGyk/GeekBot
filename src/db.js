@@ -346,6 +346,39 @@ function deleteTicket(id) {
   return info.changes > 0;
 }
 
+// ---------- Support ticket access (who besides the bot owner may view) ----------
+// Global (not per-guild) config stored in kv as JSON:
+//   { guildId: '123…', roleIds: ['456…', …] }
+// Members of that guild holding any of those roles may use the ticket inbox.
+// Default { guildId: '', roleIds: [] } = bot owner only, as before.
+const TICKET_ACCESS_KEY = 'support:ticketAccess';
+const MAX_TICKET_ACCESS_ROLES = 25;
+
+function sanitizeTicketAccess(input) {
+  const guildId = input && /^\d{5,25}$/.test(String(input.guildId || ''))
+    ? String(input.guildId)
+    : '';
+  const roleIds = [];
+  if (guildId && input && Array.isArray(input.roleIds)) {
+    for (const id of input.roleIds) {
+      const roleId = String(id || '');
+      if (/^\d{5,25}$/.test(roleId) && !roleIds.includes(roleId)) roleIds.push(roleId);
+      if (roleIds.length >= MAX_TICKET_ACCESS_ROLES) break;
+    }
+  }
+  return { guildId, roleIds };
+}
+
+function getTicketAccess() {
+  return sanitizeTicketAccess(safeJson(kvGet(TICKET_ACCESS_KEY, ''), null));
+}
+
+function saveTicketAccess(input) {
+  const clean = sanitizeTicketAccess(input);
+  kvSet(TICKET_ACCESS_KEY, JSON.stringify(clean));
+  return clean;
+}
+
 function safeJson(text, fallback) {
   try { return JSON.parse(text); } catch { return fallback; }
 }
@@ -363,4 +396,5 @@ module.exports = {
   getStarboardEntry, setStarboardEntry, deleteStarboardEntry,
   kvGet, kvSet, safeJson,
   createTicket, listTickets, getTicket, setTicketStatus, deleteTicket,
+  getTicketAccess, saveTicketAccess, sanitizeTicketAccess, MAX_TICKET_ACCESS_ROLES,
 };

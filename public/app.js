@@ -305,12 +305,14 @@ async function renderGuildPicker() {
   document.getElementById('offline-banner').classList.toggle('hidden', data.botOnline);
   const inviteUrl = data.inviteUrl || '#';
   if (!data.guilds.length) {
-    app.innerHTML = `<div class="hero"><h1>No servers found</h1>
+    app.innerHTML = `${me.canViewTickets ? ticketsCard() : ''}
+      <div class="hero"><h1>No servers found</h1>
       <p>You don't have Administrator or Manage Server permission in any server, or Discord didn't return your servers. Try logging out and back in.</p></div>`;
+    if (me.canViewTickets) { loadTicketCounts(); if (me.isBotOwner) loadTicketAccessEditor(); }
     return;
   }
   app.innerHTML = `
-    ${me.isBotOwner ? ticketsCard() : ''}
+    ${me.canViewTickets ? ticketsCard() : ''}
     <h1>Choose a server</h1>
     <p style="color:var(--muted)">Servers where you are an admin or can manage the server.</p>
     <div class="guild-grid">
@@ -324,7 +326,7 @@ async function renderGuildPicker() {
             : `<a class="btn secondary" href="${inviteUrl}" target="_blank" rel="noopener">Invite bot</a>`}
         </div>`).join('')}
     </div>`;
-  if (me.isBotOwner) loadTicketCounts();
+  if (me.canViewTickets) { loadTicketCounts(); if (me.isBotOwner) loadTicketAccessEditor(); }
 }
 
 window.openGuild = async function (guildId) {
@@ -345,7 +347,8 @@ function renderGuildPage() {
     <h1>${esc(guildData.guild.name)}</h1>
     <p style="color:var(--muted)">${guildData.guild.memberCount} members. Changes save when you click a Save button and apply immediately.</p>`;
 
-  if (me.isBotOwner) html += identityCard() + ticketsCard();
+  if (me.isBotOwner) html += identityCard();
+  if (me.canViewTickets) html += ticketsCard();
 
   for (const section of SECTIONS) {
     const values = s[section.id] || {};
@@ -367,7 +370,8 @@ function renderGuildPage() {
     if (section.id === 'leveling') html += leaderboardCard();
   }
   app.innerHTML = html;
-  if (me.isBotOwner) { loadIdentity(); loadTicketCounts(); }
+  if (me.isBotOwner) loadIdentity();
+  if (me.canViewTickets) { loadTicketCounts(); if (me.isBotOwner) loadTicketAccessEditor(); }
 }
 
 
@@ -382,8 +386,107 @@ function ticketsCard() {
     <p class="desc">Tickets submitted through the support form on the website.
     Open the inbox to read, close, reopen, or delete them.</p>
     <a class="btn" href="/admin/tickets">Open ticket inbox</a>
+    ${me.isBotOwner ? '<div id="ticket-access-editor" style="margin-top:18px"><p class="desc">Loading ticket access settings…</p></div>' : ''}
   </div>`;
 }
+
+// Owner-only editor: pick a server + roles whose members may also use the
+// ticket inbox. The bot owner always has access.
+let ticketAccess = { guildId: '', roleIds: [] };
+let ticketAccessGuilds = [];
+
+async function loadTicketAccessEditor() {
+  const box = document.getElementById('ticket-access-editor');
+  if (!box) return;
+  try {
+    const [access, guildData] = await Promise.all([
+      api('/api/support/access'),
+      api('/api/guilds'),
+    ]);
+    ticketAccess = { guildId: access.guildId || '', roleIds: access.roleIds || [] };
+    ticketAccessGuilds = (guildData.guilds || []).filter((g) => g.botPresent);
+    // Keep the configured server selectable even if it isn't in the list
+    // (e.g. bot was removed, or you lost Manage Server there).
+    if (ticketAccess.guildId && !ticketAccessGuilds.some((g) => g.id === ticketAccess.guildId)) {
+      ticketAccessGuilds.unshift({
+        id: ticketAccess.guildId,
+        name: access.guildName || `Server ${ticketAccess.guildId}`,
+        botPresent: false,
+      });
+    }
+    box.innerHTML = `
+      <h3 style="margin:0 0 4px">Who can access tickets</h3>
+      <p class="desc">You (the bot owner) always have access. Optionally, let members
+      of one server who hold any of the roles you tick below use the ticket inbox too.
+      They'll need to log in here with Discord. Untick everything and save to go back
+      to owner-only.</p>
+      <div class="field"><label>Server</label>
+        <select id="ticket-access-guild" onchange="ticketAccessGuildChanged()">
+          <option value="" ${!ticketAccess.guildId ? 'selected' : ''}>— owner only (no extra access) —</option>
+          ${ticketAccessGuilds.map((g) => `
+            <option value="${g.id}" ${g.id === ticketAccess.guildId ? 'selected' : ''}>${esc(g.name)}${g.botPresent ? '' : ' (bot not in server)'}</option>`).join('')}
+        </select>
+        ${ticketAccessGuilds.length ? '' : '<div class="hint">No servers with the bot found yet — invite the bot to a server first.</div>'}
+      </div>
+      <div class="field" id="ticket-access-roles-field">
+        <label>Roles that can access tickets</label>
+        <div class="check-list" id="ticket-access-roles"><span class="hint">Pick a server above.</span></div>
+      </div>
+      <button class="btn" onclick="saveTicketAccess()">Save ticket access</button>`;
+    if (ticketAccess.guildId) await loadTicketAccessRoles(ticketAccess.guildId);
+  } catch (err) {
+    box.innerHTML = `<p class="desc">Could not load ticket access settings: ${esc(err.message)}</p>`;
+  }
+}
+
+async function loadTicketAccessRoles(guildId) {
+  const list = document.getElementById('ticket-access-roles');
+  if (!list) return;
+  list.innerHTML = '<span class="hint">Loading roles…</span>';
+  try {
+    // Reuse the guild endpoint for its role list. On a server settings page
+    // we may already have them.
+    const roles = (guildData && guildData.guild.id === guildId)
+      ? guildData.roles
+      : (await api(`/api/guilds/${guildId}`)).roles;
+    const checked = guildId === ticketAccess.guildId ? ticketAccess.roleIds : [];
+    list.innerHTML = roles.length
+      ? roles.map((r) => `<label><input type="checkbox" value="${r.id}" ${checked.includes(r.id) ? 'checked' : ''}> @${esc(r.name)}</label>`).join('')
+      : '<span class="hint">No roles found in that server (is the bot online?).</span>';
+  } catch (err) {
+    list.innerHTML = `<span class="hint">Could not load roles: ${esc(err.message)} `
+      + 'You need Administrator or Manage Server in that server, and the bot must be in it.</span>';
+  }
+}
+
+window.ticketAccessGuildChanged = function () {
+  const guildId = document.getElementById('ticket-access-guild').value;
+  const list = document.getElementById('ticket-access-roles');
+  if (!guildId) {
+    list.innerHTML = '<span class="hint">Pick a server above.</span>';
+    return;
+  }
+  loadTicketAccessRoles(guildId);
+};
+
+window.saveTicketAccess = async function () {
+  try {
+    const guildId = document.getElementById('ticket-access-guild').value;
+    const roleIds = guildId
+      ? [...document.querySelectorAll('#ticket-access-roles input:checked')].map((i) => i.value)
+      : [];
+    const data = await api('/api/support/access', {
+      method: 'PUT',
+      body: JSON.stringify({ guildId, roleIds }),
+    });
+    ticketAccess = { guildId: data.guildId || '', roleIds: data.roleIds || [] };
+    toast(ticketAccess.roleIds.length
+      ? `✅ Ticket access saved — ${ticketAccess.roleIds.length} role(s) can now use the inbox.`
+      : '✅ Ticket access saved — owner only.');
+  } catch (err) {
+    toast(err.message, true);
+  }
+};
 
 async function loadTicketCounts() {
   try {
@@ -633,6 +736,8 @@ async function boot() {
        <button class="btn secondary small" onclick="logout()">Log out</button>`;
     const status = await api('/api/status').catch(() => ({}));
     if (status.botName) document.getElementById('bot-name').textContent = status.botName;
+    const ticketsLink = document.getElementById('tickets-nav-link');
+    if (ticketsLink) ticketsLink.style.display = me.canViewTickets ? '' : 'none';
     renderGuildPicker();
   } catch {
     renderLogin();
