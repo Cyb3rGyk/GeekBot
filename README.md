@@ -5,9 +5,12 @@
 [![discord.js v14](https://img.shields.io/badge/discord.js-v14-5865F2.svg)](https://discord.js.org)
 
 A free, self-hosted Discord bot with a **public website** and a **web admin
-dashboard** — like MEE6, including the stuff MEE6 charges premium for, except
-**you own it and everything is free**. One program (`npm start`) runs the bot,
-the website, and the dashboard together.
+dashboard**. Features included: leveling/XP, welcome & goodbye messages,
+automod, moderation, reaction roles, custom commands, giveaways, polls,
+starboard, birthdays, server logging, music, TikTok Live / Twitch / YouTube
+notifications, live website stats, and support tickets — **you own it and
+everything is free**. One program (`npm start`) runs the bot, the website,
+and the dashboard together.
 
 - 🌐 **Website** (`/`) — showcase page with live stats (servers, users, commands
   run), an **Add to Server** button, easy setup steps for server owners, and a
@@ -40,7 +43,7 @@ The bot's default name is **GeekBot**, and you can rename it any time in the das
 > Screenshots below show the website and dashboard with sample stats.
 > Your live site shows your bot's real numbers, updated automatically.
 
-### Public website — live stats, Add to Server
+### Public website — hero, live stats, Add to Server
 ![GeekBot website home](docs/previews/website-home.png)
 
 ### Feature showcase
