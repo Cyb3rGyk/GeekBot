@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  },
+  "description": "GeekBot \u2014 a free, self-hosted Discord bot with a public website, admin dashboard, leveling, automod, welcome messages, giveaways, stream notifications and support tickets. Like MEE6, but you own it and everything is free.",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "geekbot",
+  "optionalDependencies": {
+    "@discordjs/voice": "^0.18.0",
+    "ffmpeg-static": "^5.2.0",
+    "libsodium-wrappers": "^0.7.15",
+    "opusscript": "^0.0.8",
+    "play-dl": "^1.9.7"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "version": "1.1.0"
+}

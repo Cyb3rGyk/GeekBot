@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeekBot — Free Discord Bot with Leveling, AutoMod &amp; Stream Alerts</title>
+<meta name="description" content="GeekBot is a free Discord bot with leveling, welcome messages, AutoMod, moderation, reaction roles, custom commands, giveaways, and TikTok Live / Twitch / YouTube notifications — managed from an easy web dashboard.">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="nav-brand" href="/">
+    <img id="nav-avatar" class="nav-avatar hidden" alt="">
+    <span id="nav-emoji">🤖</span>
+    <span data-bot-name>GeekBot</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#commands">Commands</a>
+    <a href="#setup">Setup</a>
+    <a href="#support">Support</a>
+    <a href="/dashboard" class="btn small secondary">Dashboard</a>
+    <a href="#" class="btn small" data-invite>Add to Server</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <img id="hero-avatar" class="hero-avatar hidden" alt="Bot avatar">
+  <div id="hero-emoji" class="hero-emoji">🤖</div>
+  <h1>Meet <span data-bot-name>GeekBot</span></h1>
+  <p class="tagline">The all-in-one Discord bot for your community — leveling, welcome messages,
+  AutoMod, moderation, reaction roles, giveaways, and live-stream alerts for
+  TikTok, Twitch, and YouTube. Everything is free, and you control it all from a
+  simple web dashboard.</p>
+  <div class="hero-buttons">
+    <a href="#" class="btn big" data-invite>➕ Add to Server</a>
+    <a href="/dashboard" class="btn big secondary">Open Dashboard</a>
+  </div>
+  <p id="invite-note" class="invite-note hidden">⚙️ The bot owner hasn't finished setup yet
+  (the invite link needs a Client ID in the <code>.env</code> file — see the setup guide).</p>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-number" id="stat-servers">–</div>
+      <div class="stat-label">Servers</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="stat-users">–</div>
+      <div class="stat-label">Users</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="stat-commands">–</div>
+      <div class="stat-label">Commands run</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" id="stat-status">–</div>
+      <div class="stat-label">Bot status</div>
+    </div>
+  </div>
+  <p id="stats-note" class="stats-note hidden">Stats update automatically. If they show 0,
+  the bot may be offline or just starting up.</p>
+</section>
+
+<section id="features" class="section">
+  <h2>Everything your server needs</h2>
+  <p class="section-sub">Every feature can be turned on or off per server from the dashboard.
+  No premium tiers, no locked features.</p>
+  <div class="feature-grid">
+    <div class="feature"><div class="feature-icon">📈</div><h3>Leveling &amp; XP</h3>
+      <p>Members earn XP for chatting, level up with announcements, and unlock role rewards.
+      <code>/rank</code> and <code>/leaderboard</code> keep the competition friendly.</p></div>
+    <div class="feature"><div class="feature-icon">👋</div><h3>Welcome &amp; Goodbye</h3>
+      <p>Custom join/leave messages with placeholders, an optional welcome DM, and an
+      auto-role for every new member.</p></div>
+    <div class="feature"><div class="feature-icon">🛡️</div><h3>AutoMod</h3>
+      <p>Automatically handles bad words, invite links, spam, excessive caps, and mass
+      mentions — delete, warn, or timeout, your choice.</p></div>
+    <div class="feature"><div class="feature-icon">🔨</div><h3>Moderation</h3>
+      <p>Kick, ban, timeout, warn, bulk-clear, and slowmode commands, with a mod-log
+      channel so your team can see every action.</p></div>
+    <div class="feature"><div class="feature-icon">🎭</div><h3>Reaction Roles</h3>
+      <p>Post a panel from the dashboard; members react to pick their own roles and
+      un-react to remove them.</p></div>
+    <div class="feature"><div class="feature-icon">💬</div><h3>Custom Commands</h3>
+      <p>Create your own <code>!trigger</code> → response commands in the dashboard,
+      with placeholders like <code>{user}</code> and <code>{server}</code>.</p></div>
+    <div class="feature"><div class="feature-icon">🎬</div><h3>Stream &amp; Upload Alerts</h3>
+      <p>Announce TikTok Lives, Twitch streams, and new YouTube videos automatically,
+      in the channel and wording you choose.</p></div>
+    <div class="feature"><div class="feature-icon">🎉</div><h3>Giveaways &amp; Polls</h3>
+      <p>Timed giveaways with automatic winner picking, and button polls with live results.</p></div>
+    <div class="feature"><div class="feature-icon">⭐</div><h3>Starboard</h3>
+      <p>The best messages get showcased automatically once they earn enough ⭐ reactions.</p></div>
+    <div class="feature"><div class="feature-icon">🎂</div><h3>Birthdays</h3>
+      <p>Members set their birthday with <code>/birthday set</code> and get a shout-out on their day.</p></div>
+    <div class="feature"><div class="feature-icon">📝</div><h3>Server Logging</h3>
+      <p>Deleted/edited messages, joins, leaves, and role changes logged to a channel
+      your mods can review.</p></div>
+    <div class="feature"><div class="feature-icon">🎛️</div><h3>Easy Dashboard</h3>
+      <p>Mods and admins log in with Discord and flip features on or off. Changes apply
+      instantly — no commands to memorize, no restarts.</p></div>
+  </div>
+</section>
+
+<section id="commands" class="section">
+  <h2>Commands</h2>
+  <p class="section-sub">Slash commands work right inside Discord — type <code>/</code> and pick one.</p>
+  <div class="command-columns">
+    <div class="command-group">
+      <h3>Fun &amp; community</h3>
+      <ul>
+        <li><code>/rank</code> — your level and XP</li>
+        <li><code>/leaderboard</code> — top 10 members</li>
+        <li><code>/poll</code> — start a button poll</li>
+        <li><code>/giveaway start</code> — run a giveaway</li>
+        <li><code>/birthday set</code> — save your birthday</li>
+        <li><code>/remind</code> — set a reminder</li>
+        <li><code>/custom</code> — list custom commands</li>
+      </ul>
+    </div>
+    <div class="command-group">
+      <h3>Moderation</h3>
+      <ul>
+        <li><code>/kick</code> · <code>/ban</code> · <code>/unban</code></li>
+        <li><code>/timeout</code> — mute a member for a while</li>
+        <li><code>/warn</code> · <code>/warnings</code> · <code>/clearwarnings</code></li>
+        <li><code>/clear</code> — bulk-delete messages</li>
+        <li><code>/slowmode</code> — slow a busy channel</li>
+      </ul>
+    </div>
+    <div class="command-group">
+      <h3>Utility &amp; music</h3>
+      <ul>
+        <li><code>/ping</code> — check the bot is alive</li>
+        <li><code>/userinfo</code> · <code>/serverinfo</code> · <code>/avatar</code></li>
+        <li><code>/play</code> · <code>/skip</code> · <code>/stop</code> · <code>/queue</code> — music (experimental)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="setup" class="section">
+  <h2>Get started in 5 easy steps</h2>
+  <p class="section-sub">For server owners and admins — no technical skills needed.</p>
+  <ol class="steps">
+    <li><strong>Add the bot to your server.</strong> Click <em>Add to Server</em> above,
+      pick your server, and authorize. (You need the <em>Manage Server</em> permission.)</li>
+    <li><strong>Move the bot's role up.</strong> In Discord: Server Settings → Roles, and drag
+      the bot's role above the roles it should manage (for reaction roles, rewards, timeouts).</li>
+    <li><strong>Open the dashboard.</strong> Click <em>Dashboard</em> above and log in with
+      your Discord account.</li>
+    <li><strong>Pick your server.</strong> You'll see every server where you're an admin or
+      can manage the server. Click <em>Manage</em>.</li>
+    <li><strong>Turn features on.</strong> Each feature has an on/off switch and simple
+      settings. Click <em>Save</em> and it works immediately — try a welcome message or
+      leveling first!</li>
+  </ol>
+  <div class="hero-buttons">
+    <a href="#" class="btn big" data-invite>➕ Add to Server</a>
+    <a href="/dashboard" class="btn big secondary">Open Dashboard</a>
+  </div>
+</section>
+
+<section id="faq" class="section">
+  <h2>Frequently asked questions</h2>
+  <details><summary>Is it really free?</summary>
+    <p>Yes. Every feature — including the ones other bots charge premium for — is free.
+    The bot is self-hosted by its owner, so there are no tiers or paywalls.</p></details>
+  <details><summary>Who can change the settings?</summary>
+    <p>Anyone with <em>Administrator</em> or <em>Manage Server</em> permission in your server
+    can log in to the dashboard and manage that server. Nobody else can.</p></details>
+  <details><summary>The bot isn't responding. What do I check?</summary>
+    <p>Make sure the bot is online (see the status at the top of this page), that it can
+    see and send messages in the channel, and that the feature is turned on in the dashboard.
+    Still stuck? Send a support ticket below.</p></details>
+  <details><summary>Reaction roles / role rewards don't work.</summary>
+    <p>Discord doesn't let a bot manage roles higher than its own. Drag the bot's role
+    above the roles it manages in Server Settings → Roles.</p></details>
+  <details><summary>How do TikTok Live alerts work?</summary>
+    <p>Add TikTok usernames in the dashboard. When that account goes live, the bot posts
+    one announcement with a link to the stream. TikTok has no official API for this, so
+    alerts are best-effort and can lag a few minutes.</p></details>
+</section>
+
+<section id="support" class="section">
+  <h2>Need help? Send a support ticket</h2>
+  <p class="section-sub">Tell us what's going on and we'll take a look. Include your server
+  name and what you already tried — it helps a lot.</p>
+
+  <form id="ticket-form" class="ticket-form" novalidate>
+    <div class="form-row">
+      <label>Your name or Discord username *
+        <input type="text" name="name" maxlength="80" required placeholder="e.g. paul#1234 or @paul">
+      </label>
+      <label>Email (optional, so we can reply)
+        <input type="email" name="email" maxlength="254" placeholder="you@example.com">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Category
+        <select name="category">
+          <option value="general">General question</option>
+          <option value="setup">Setup help</option>
+          <option value="bug">Something's broken (bug)</option>
+          <option value="feature">Feature request</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>Subject *
+        <input type="text" name="subject" maxlength="120" required placeholder="Short summary">
+      </label>
+    </div>
+    <label>Message *
+      <textarea name="message" rows="6" maxlength="4000" required
+        placeholder="What happened? Which server? What did you expect to happen?"></textarea>
+    </label>
+    <!-- Honeypot: hidden from people, catches spam bots. Leave it empty. -->
+    <div class="honeypot" aria-hidden="true">
+      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <button type="submit" class="btn big" id="ticket-submit">Send ticket</button>
+    <p id="ticket-result" class="ticket-result hidden" role="status"></p>
+  </form>
+</section>
+
+<footer class="footer">
+  <p><span data-bot-name>GeekBot</span> — a free, self-hosted Discord bot.
+  <a href="#features">Features</a> · <a href="#setup">Setup</a> ·
+  <a href="/dashboard">Dashboard</a> · <a href="#support">Support</a></p>
+  <p class="footer-small">Not affiliated with Discord Inc., TikTok, Twitch, or YouTube.</p>
+</footer>
+
+<script src="/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeekBot Dashboard</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">🤖 <span id="bot-name">GeekBot</span> <span class="brand-sub">Dashboard</span></div>
+  <nav style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <a href="/">Website</a>
+    <a href="/admin/tickets">Support tickets</a>
+    <div id="user-area"></div>
+  </nav>
+</header>
+
+<div id="offline-banner" class="banner hidden">
+  ⚠️ The bot is currently <strong>offline</strong>. Check that DISCORD_TOKEN in your <code>.env</code> file is correct,
+  that the Server Members + Message Content intents are enabled in the Discord Developer Portal, then restart GeekBot.
+</div>
+
+<main id="app">
+  <div class="loading">Loading…</div>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
